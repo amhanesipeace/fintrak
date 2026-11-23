@@ -18,6 +18,39 @@
   </div>
 </div>
 
+<div class="card">
+  <div class="card-head">
+    <h2>This month</h2>
+    <span class="muted">{{ cashflow.month_label }}</span>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Income</span>
+      <span class="stat-value pos">{{ cashflow.income|money }}</span>
+      <span class="stat-sub {{ 'pos' if cashflow.income_delta >= 0 else 'neg' }}">
+        {{ '▲' if cashflow.income_delta >= 0 else '▼' }}
+        {{ cashflow.income_delta|abs|money }} vs {{ cashflow.prev_label }}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Spent</span>
+      <span class="stat-value neg">{{ cashflow.expense|money }}</span>
+      <span class="stat-sub {{ 'neg' if cashflow.expense_delta > 0 else 'pos' }}">
+        {{ '▲' if cashflow.expense_delta > 0 else '▼' }}
+        {{ cashflow.expense_delta|abs|money }} vs {{ cashflow.prev_label }}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Net this month</span>
+      <span class="stat-value {{ 'pos' if cashflow.net >= 0 else 'neg' }}">{{ cashflow.net|money }}</span>
+      <span class="stat-sub {{ 'pos' if cashflow.net_delta >= 0 else 'neg' }}">
+        {{ '▲' if cashflow.net_delta >= 0 else '▼' }}
+        {{ cashflow.net_delta|abs|money }} vs {{ cashflow.prev_label }}
+      </span>
+    </div>
+  </div>
+</div>
+
 {% if alerts %}
 <div class="card">
   <div class="card-head">

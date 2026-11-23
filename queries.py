@@ -34,6 +34,55 @@ def current_month_spending(user_id):
     return {category: float(total) for category, total in rows}
 
 
+def _prev_month_bounds(start):
+    """Given the first day of a month, return (first_of_previous, that_first)."""
+    if start.month == 1:
+        prev = start.replace(year=start.year - 1, month=12)
+    else:
+        prev = start.replace(month=start.month - 1)
+    return prev, start
+
+
+def _income_expense(user_id, start, nxt):
+    """Summed income and expense for [start, nxt) as a (income, expense) tuple."""
+    rows = (db.session.query(Transaction.type,
+                             func.coalesce(func.sum(Transaction.amount), 0.0))
+            .filter(Transaction.user_id == user_id,
+                    Transaction.date >= start, Transaction.date < nxt)
+            .group_by(Transaction.type)
+            .all())
+    totals = {t: float(v) for t, v in rows}
+    return totals.get("income", 0.0), totals.get("expense", 0.0)
+
+
+def monthly_cashflow(user_id, today=None):
+    """This month's income/expense/net, with the change versus last month.
+
+    The all-time balance on the dashboard answers "how much do I have"; this
+    answers "how am I doing *this month*, and is it better or worse than last".
+    Deltas are current minus previous, so a positive ``net_delta`` means a
+    healthier month and a positive ``expense_delta`` means you are spending more.
+    """
+    start, nxt = month_bounds(today)
+    income, expense = _income_expense(user_id, start, nxt)
+    prev_start, prev_nxt = _prev_month_bounds(start)
+    prev_income, prev_expense = _income_expense(user_id, prev_start, prev_nxt)
+    net, prev_net = income - expense, prev_income - prev_expense
+    return {
+        "month_label": start.strftime("%B %Y"),
+        "prev_label": prev_start.strftime("%B %Y"),
+        "income": round(income, 2),
+        "expense": round(expense, 2),
+        "net": round(net, 2),
+        "prev_income": round(prev_income, 2),
+        "prev_expense": round(prev_expense, 2),
+        "prev_net": round(prev_net, 2),
+        "income_delta": round(income - prev_income, 2),
+        "expense_delta": round(expense - prev_expense, 2),
+        "net_delta": round(net - prev_net, 2),
+    }
+
+
 def budget_alerts(user_id):
     """Categories at or near their monthly budget, worst first.
 
