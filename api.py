@@ -27,7 +27,7 @@ import market
 from extensions import db, limiter
 from models import (Transaction, Holding, User, Budget, RecurringTransaction,
                     SavingsGoal)
-from queries import current_month_spending
+from queries import current_month_spending, top_spending_categories
 from recurring import process_due_recurring
 from security import auth_required
 
@@ -107,7 +107,8 @@ def summary():
     income = _sum(g.user_id, "income")
     expense = _sum(g.user_id, "expense")
     return jsonify({"income": income, "expense": expense,
-                    "balance": income - expense})
+                    "balance": income - expense,
+                    "top_categories": top_spending_categories(g.user_id)})
 
 
 def _filtered_tx_query():

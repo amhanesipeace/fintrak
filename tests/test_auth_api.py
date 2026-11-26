@@ -71,7 +71,9 @@ def test_protected_route_requires_token(client):
 def test_protected_route_works_with_token(client, auth_headers):
     resp = client.get("/api/summary", headers=auth_headers)
     assert resp.status_code == 200
-    assert resp.get_json() == {"income": 0.0, "expense": 0.0, "balance": 0.0}
+    data = resp.get_json()
+    assert data["income"] == 0.0 and data["expense"] == 0.0
+    assert data["balance"] == 0.0 and data["top_categories"] == []
 
 
 def test_me_returns_current_user(client, auth_headers):

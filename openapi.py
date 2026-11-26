@@ -200,7 +200,8 @@ def _paths():
         },
         "/summary": {
             "get": {
-                "tags": ["Transactions"], "summary": "Income, expense, and balance totals",
+                "tags": ["Transactions"],
+                "summary": "Income, expense, balance totals and this month's top categories",
                 "security": _SECURED,
                 "responses": {
                     "200": {"description": "OK", "schema": {
@@ -209,6 +210,13 @@ def _paths():
                             "income": {"type": "number"},
                             "expense": {"type": "number"},
                             "balance": {"type": "number"},
+                            "top_categories": {
+                                "type": "array",
+                                "items": {"type": "object", "properties": {
+                                    "category": {"type": "string"},
+                                    "amount": {"type": "number"},
+                                    "percent": {"type": "number"},
+                                }}},
                         }}},
                     "401": unauthorized,
                 },

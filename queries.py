@@ -34,6 +34,26 @@ def current_month_spending(user_id):
     return {category: float(total) for category, total in rows}
 
 
+def top_spending_categories(user_id, limit=5):
+    """This month's biggest expense categories, largest first.
+
+    Reuses :func:`current_month_spending` and returns a ranked list of
+    ``{category, amount, percent}`` where ``percent`` is the share of this
+    month's total spending (so a reader sees not just *how much* but *how much of
+    the whole* each category is). At most ``limit`` categories are returned;
+    an empty list when there has been no spending this month.
+    """
+    spending = current_month_spending(user_id)
+    total = sum(spending.values())
+    ranked = sorted(spending.items(), key=lambda kv: kv[1], reverse=True)
+    out = []
+    for category, amount in ranked[:limit]:
+        percent = round(100 * amount / total, 1) if total else 0.0
+        out.append({"category": category, "amount": round(amount, 2),
+                    "percent": percent})
+    return out
+
+
 def _prev_month_bounds(start):
     """Given the first day of a month, return (first_of_previous, that_first)."""
     if start.month == 1:

@@ -10,7 +10,8 @@ import charts
 import market
 from extensions import db
 from models import Transaction, Holding, Budget, SavingsGoal, RecurringTransaction
-from queries import budget_alerts, current_month_spending, monthly_cashflow
+from queries import (budget_alerts, current_month_spending, monthly_cashflow,
+                     top_spending_categories)
 from recurring import process_due_recurring
 
 main = Blueprint("main", __name__)
@@ -43,7 +44,8 @@ def dashboard():
     return render_template("dashboard.html", income=income, expense=expense,
                            balance=income - expense, recent=recent,
                            alerts=budget_alerts(uid),
-                           cashflow=monthly_cashflow(uid))
+                           cashflow=monthly_cashflow(uid),
+                           top_categories=top_spending_categories(uid))
 
 
 @main.route("/transactions")

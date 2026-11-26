@@ -51,6 +51,33 @@
   </div>
 </div>
 
+{% if top_categories %}
+<div class="card">
+  <div class="card-head">
+    <h2>Top categories</h2>
+    <span class="muted">{{ cashflow.month_label }}</span>
+  </div>
+  <table class="table">
+    <thead><tr><th>Category</th><th class="r">Spent</th>
+      <th>Share</th><th class="r">%</th></tr></thead>
+    <tbody>
+      {% for c in top_categories %}
+      <tr>
+        <td><span class="tag">{{ c.category }}</span></td>
+        <td class="r">{{ c.amount|money }}</td>
+        <td>
+          <div class="progress">
+            <span style="width: {{ c.percent }}%"></span>
+          </div>
+        </td>
+        <td class="r muted">{{ c.percent }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
 {% if alerts %}
 <div class="card">
   <div class="card-head">

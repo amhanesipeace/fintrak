@@ -72,7 +72,12 @@ def test_summary_math(client, auth_headers):
     client.post("/api/transactions", headers=auth_headers,
                 json={"type": "expense", "amount": 200, "category": "Rent"})
     data = client.get("/api/summary", headers=auth_headers).get_json()
-    assert data == {"income": 3200.0, "expense": 200.0, "balance": 3000.0}
+    assert data["income"] == 3200.0
+    assert data["expense"] == 200.0
+    assert data["balance"] == 3000.0
+    # The summary also carries this month's top spending categories.
+    assert data["top_categories"] == [
+        {"category": "Rent", "amount": 200.0, "percent": 100.0}]
 
 
 def test_users_are_isolated(client, auth_headers):
