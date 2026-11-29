@@ -54,6 +54,29 @@ def top_spending_categories(user_id, limit=5):
     return out
 
 
+def largest_expenses(user_id, limit=5, today=None):
+    """This month's biggest individual expense transactions, largest first.
+
+    The companion to :func:`top_spending_categories`: that aggregates spending by
+    category, this surfaces the individual charges behind the total, so a reader
+    can see the one-off big hits (a flight, a deposit) that a category sum hides.
+    Ties are broken by most-recent date. Returns at most ``limit`` dicts
+    ``{date, category, amount, note}``; an empty list when there has been no
+    spending this month.
+    """
+    start, nxt = month_bounds(today)
+    rows = (Transaction.query
+            .filter(Transaction.user_id == user_id,
+                    Transaction.type == "expense",
+                    Transaction.date >= start, Transaction.date < nxt)
+            .order_by(Transaction.amount.desc(), Transaction.date.desc())
+            .limit(limit)
+            .all())
+    return [{"date": t.date.isoformat(), "category": t.category,
+             "amount": round(t.amount, 2), "note": t.note or ""}
+            for t in rows]
+
+
 def _prev_month_bounds(start):
     """Given the first day of a month, return (first_of_previous, that_first)."""
     if start.month == 1:
