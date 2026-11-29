@@ -48,6 +48,14 @@
         {{ cashflow.net_delta|abs|money }} vs {{ cashflow.prev_label }}
       </span>
     </div>
+    <div class="stat">
+      <span class="stat-label">Saved</span>
+      <span class="stat-value {{ 'pos' if cashflow.savings_rate >= 0 else 'neg' }}">{{ cashflow.savings_rate }}%</span>
+      <span class="stat-sub {{ 'pos' if cashflow.savings_rate_delta >= 0 else 'neg' }}">
+        {{ '▲' if cashflow.savings_rate_delta >= 0 else '▼' }}
+        {{ cashflow.savings_rate_delta|abs }} pts vs {{ cashflow.prev_label }}
+      </span>
+    </div>
   </div>
 </div>
 

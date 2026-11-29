@@ -88,6 +88,10 @@ def monthly_cashflow(user_id, today=None):
     prev_start, prev_nxt = _prev_month_bounds(start)
     prev_income, prev_expense = _income_expense(user_id, prev_start, prev_nxt)
     net, prev_net = income - expense, prev_income - prev_expense
+    # Savings rate = share of income kept (net / income). Undefined with no
+    # income, reported as 0.0 then; the delta is in percentage points.
+    rate = 100 * net / income if income else 0.0
+    prev_rate = 100 * prev_net / prev_income if prev_income else 0.0
     return {
         "month_label": start.strftime("%B %Y"),
         "prev_label": prev_start.strftime("%B %Y"),
@@ -100,6 +104,9 @@ def monthly_cashflow(user_id, today=None):
         "income_delta": round(income - prev_income, 2),
         "expense_delta": round(expense - prev_expense, 2),
         "net_delta": round(net - prev_net, 2),
+        "savings_rate": round(rate, 1),
+        "prev_savings_rate": round(prev_rate, 1),
+        "savings_rate_delta": round(rate - prev_rate, 1),
     }
 
 
