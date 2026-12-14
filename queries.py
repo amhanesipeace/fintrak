@@ -54,6 +54,40 @@ def top_spending_categories(user_id, limit=5):
     return out
 
 
+def current_month_income(user_id):
+    """Return {category: total_income} for the current calendar month."""
+    start, nxt = month_bounds()
+    rows = (db.session.query(Transaction.category,
+                             func.coalesce(func.sum(Transaction.amount), 0.0))
+            .filter(Transaction.user_id == user_id,
+                    Transaction.type == "income",
+                    Transaction.date >= start, Transaction.date < nxt)
+            .group_by(Transaction.category)
+            .all())
+    return {category: float(total) for category, total in rows}
+
+
+def top_income_sources(user_id, limit=5):
+    """This month's biggest income categories, largest first.
+
+    The income-side mirror of :func:`top_spending_categories`: the dashboard shows
+    where the money *goes* but not where it *comes from*, which matters for anyone
+    with more than one income stream (salary, freelance, dividends). Returns a
+    ranked list of ``{category, amount, percent}`` where ``percent`` is the share
+    of this month's total income; at most ``limit`` entries, and an empty list
+    when there has been no income this month.
+    """
+    income = current_month_income(user_id)
+    total = sum(income.values())
+    ranked = sorted(income.items(), key=lambda kv: kv[1], reverse=True)
+    out = []
+    for category, amount in ranked[:limit]:
+        percent = round(100 * amount / total, 1) if total else 0.0
+        out.append({"category": category, "amount": round(amount, 2),
+                    "percent": percent})
+    return out
+
+
 def largest_expenses(user_id, limit=5, today=None):
     """This month's biggest individual expense transactions, largest first.
 
