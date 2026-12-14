@@ -167,6 +167,40 @@ def monthly_cashflow(user_id, today=None):
     }
 
 
+def spending_projection(user_id, today=None):
+    """Project this month's total spending from the pace so far.
+
+    The "This month" card shows what has been spent *to date*; this answers the
+    forward-looking question "if I keep spending at this pace, where will I land by
+    month-end, and how does that compare to last month?". The estimate is a simple
+    linear run-rate: ``daily_rate = spent_so_far / days_elapsed`` and ``projected =
+    daily_rate * days_in_month``. Returns a dict with the pieces the card needs
+    (``spent``, ``days_elapsed``, ``days_in_month``, ``days_left``, ``daily_rate``,
+    ``projected``, ``prev_total``, ``projected_vs_prev``, ``month_label``). With no
+    spending yet the projection is 0.0 (never a division error).
+    """
+    today = today or date.today()
+    start, nxt = month_bounds(today)
+    days_in_month = (nxt - start).days
+    days_elapsed = today.day                       # 1..days_in_month
+    _, spent = _income_expense(user_id, start, nxt)
+    daily_rate = spent / days_elapsed if days_elapsed else 0.0
+    projected = daily_rate * days_in_month
+    prev_start, _ = _prev_month_bounds(start)
+    _, prev_spent = _income_expense(user_id, prev_start, start)
+    return {
+        "spent": round(spent, 2),
+        "days_elapsed": days_elapsed,
+        "days_in_month": days_in_month,
+        "days_left": days_in_month - days_elapsed,
+        "daily_rate": round(daily_rate, 2),
+        "projected": round(projected, 2),
+        "prev_total": round(prev_spent, 2),
+        "projected_vs_prev": round(projected - prev_spent, 2),
+        "month_label": start.strftime("%B %Y"),
+    }
+
+
 def budget_alerts(user_id):
     """Categories at or near their monthly budget, worst first.
 

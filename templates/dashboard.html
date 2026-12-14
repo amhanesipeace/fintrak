@@ -59,6 +59,34 @@
   </div>
 </div>
 
+{% if projection.spent or projection.prev_total %}
+<div class="card">
+  <div class="card-head">
+    <h2>Spending pace</h2>
+    <span class="muted">{{ projection.days_elapsed }} of {{ projection.days_in_month }} days ({{ projection.days_left }} left)</span>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Spent so far</span>
+      <span class="stat-value neg">{{ projection.spent|money }}</span>
+      <span class="stat-sub muted">{{ projection.daily_rate|money }}/day</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Projected month-end</span>
+      <span class="stat-value">{{ projection.projected|money }}</span>
+      <span class="stat-sub {{ 'neg' if projection.projected_vs_prev > 0 else 'pos' }}">
+        {{ '▲' if projection.projected_vs_prev > 0 else '▼' }}
+        {{ projection.projected_vs_prev|abs|money }} vs last month
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Last month total</span>
+      <span class="stat-value muted">{{ projection.prev_total|money }}</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 {% if top_categories %}
 <div class="card">
   <div class="card-head">
