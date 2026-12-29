@@ -201,6 +201,58 @@ def spending_projection(user_id, today=None):
     }
 
 
+def _category_expense(user_id, start, nxt):
+    """Return {category: total_expense} for [start, nxt)."""
+    rows = (db.session.query(Transaction.category,
+                             func.coalesce(func.sum(Transaction.amount), 0.0))
+            .filter(Transaction.user_id == user_id,
+                    Transaction.type == "expense",
+                    Transaction.date >= start, Transaction.date < nxt)
+            .group_by(Transaction.category)
+            .all())
+    return {category: float(total) for category, total in rows}
+
+
+def category_shifts(user_id, limit=5, today=None):
+    """Which categories changed the most in spending versus last month.
+
+    ``top_spending_categories`` shows this month's biggest categories and
+    ``monthly_cashflow`` shows the overall month-over-month totals; neither shows
+    *which categories* drove the change. This fills that gap: for every category
+    spent on in either month it computes the change (this month minus last) and
+    returns the biggest movers, largest absolute change first, so the dashboard can
+    answer "what did I start (or stop) spending on?".
+
+    Each entry is ``{category, this_month, last_month, change, percent_change,
+    direction}``. ``percent_change`` is ``None`` for a brand-new category (nothing
+    last month, so the percentage is undefined); ``direction`` is ``"up"``,
+    ``"down"`` or ``"flat"``. Categories with no change are omitted, and at most
+    ``limit`` are returned; an empty list when nothing moved.
+    """
+    start, nxt = month_bounds(today)
+    prev_start, _ = _prev_month_bounds(start)
+    this_month = _category_expense(user_id, start, nxt)
+    last_month = _category_expense(user_id, prev_start, start)
+    out = []
+    for category in set(this_month) | set(last_month):
+        now = this_month.get(category, 0.0)
+        prev = last_month.get(category, 0.0)
+        change = now - prev
+        if round(change, 2) == 0.0:
+            continue
+        percent = round(100 * change / prev, 1) if prev else None
+        out.append({
+            "category": category,
+            "this_month": round(now, 2),
+            "last_month": round(prev, 2),
+            "change": round(change, 2),
+            "percent_change": percent,
+            "direction": "up" if change > 0 else "down",
+        })
+    out.sort(key=lambda m: abs(m["change"]), reverse=True)
+    return out[:limit]
+
+
 def budget_alerts(user_id):
     """Categories at or near their monthly budget, worst first.
 

@@ -114,6 +114,36 @@
 </div>
 {% endif %}
 
+{% if category_shifts %}
+<div class="card">
+  <div class="card-head">
+    <h2>Spending shifts</h2>
+    <span class="muted">vs {{ cashflow.prev_label }}</span>
+  </div>
+  <table class="table">
+    <thead><tr><th>Category</th><th class="r">This month</th>
+      <th class="r">Last month</th><th class="r">Change</th></tr></thead>
+    <tbody>
+      {% for s in category_shifts %}
+      <tr>
+        <td><span class="tag">{{ s.category }}</span></td>
+        <td class="r">{{ s.this_month|money }}</td>
+        <td class="r muted">{{ s.last_month|money }}</td>
+        <td class="r {{ 'neg' if s.direction == 'up' else 'pos' }}">
+          {{ '▲' if s.direction == 'up' else '▼' }} {{ s.change|abs|money }}
+          {% if s.percent_change is not none %}
+          <span class="stat-sub muted">({{ s.percent_change }}%)</span>
+          {% else %}
+          <span class="stat-sub muted">(new)</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
 {% if top_income %}
 <div class="card">
   <div class="card-head">
