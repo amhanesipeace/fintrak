@@ -1,10 +1,10 @@
 """Reusable query helpers shared by the API and web views."""
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func
 
 from extensions import db
-from models import Budget, Transaction
+from models import Budget, RecurringTransaction, Transaction
 
 # A category this close to its limit (as a fraction) is flagged as a warning.
 WARNING_THRESHOLD = 0.8
@@ -251,6 +251,54 @@ def category_shifts(user_id, limit=5, today=None):
         })
     out.sort(key=lambda m: abs(m["change"]), reverse=True)
     return out[:limit]
+
+
+def upcoming_recurring(user_id, days=14, today=None):
+    """Active recurring rules due in the next ``days`` days, soonest first.
+
+    Recurring rules are materialised into real transactions by a Celery task when
+    their ``next_date`` arrives (see ``recurring.py``), but nothing on the dashboard
+    tells a user what is *about to* hit their account. This surfaces that: every
+    active rule whose ``next_date`` falls in ``[today, today + days]``, soonest
+    first, with how many days away each is and the net effect of the window.
+
+    Returns ``{due, total_expense, total_income, net, days, horizon}`` where each
+    item is ``{type, amount, category, note, frequency, next_date, days_until}``.
+    ``net`` is income minus expense over the window (negative = more going out).
+    An empty ``due`` list when nothing is due soon.
+    """
+    today = today or date.today()
+    horizon = today + timedelta(days=days)
+    rules = (RecurringTransaction.query
+             .filter(RecurringTransaction.user_id == user_id,
+                     RecurringTransaction.active.is_(True),
+                     RecurringTransaction.next_date >= today,
+                     RecurringTransaction.next_date <= horizon)
+             .order_by(RecurringTransaction.next_date.asc())
+             .all())
+    due, total_expense, total_income = [], 0.0, 0.0
+    for r in rules:
+        if r.type == "expense":
+            total_expense += r.amount
+        else:
+            total_income += r.amount
+        due.append({
+            "type": r.type,
+            "amount": round(r.amount, 2),
+            "category": r.category,
+            "note": r.note or "",
+            "frequency": r.frequency,
+            "next_date": r.next_date.isoformat(),
+            "days_until": (r.next_date - today).days,
+        })
+    return {
+        "due": due,
+        "total_expense": round(total_expense, 2),
+        "total_income": round(total_income, 2),
+        "net": round(total_income - total_expense, 2),
+        "days": days,
+        "horizon": horizon.isoformat(),
+    }
 
 
 def budget_alerts(user_id):

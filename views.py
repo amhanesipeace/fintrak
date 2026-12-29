@@ -12,7 +12,8 @@ from extensions import db
 from models import Transaction, Holding, Budget, SavingsGoal, RecurringTransaction
 from queries import (budget_alerts, category_shifts, current_month_spending,
                      largest_expenses, monthly_cashflow, spending_projection,
-                     top_income_sources, top_spending_categories)
+                     top_income_sources, top_spending_categories,
+                     upcoming_recurring)
 from recurring import process_due_recurring
 
 main = Blueprint("main", __name__)
@@ -49,6 +50,7 @@ def dashboard():
                            projection=spending_projection(uid),
                            top_categories=top_spending_categories(uid),
                            category_shifts=category_shifts(uid),
+                           upcoming=upcoming_recurring(uid),
                            top_income=top_income_sources(uid),
                            largest_expenses=largest_expenses(uid))
 
