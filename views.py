@@ -10,9 +10,9 @@ import charts
 import market
 from extensions import db
 from models import Transaction, Holding, Budget, SavingsGoal, RecurringTransaction
-from queries import (budget_alerts, category_shifts, current_month_spending,
-                     goals_overview, largest_expenses, monthly_cashflow,
-                     spending_projection, top_income_sources,
+from queries import (budget_alerts, budget_summary, category_shifts,
+                     current_month_spending, goals_overview, largest_expenses,
+                     monthly_cashflow, spending_projection, top_income_sources,
                      top_spending_categories, upcoming_recurring)
 from recurring import process_due_recurring
 
@@ -226,7 +226,8 @@ def budgets():
             "percent": min(100, round(100 * spent / b.amount)) if b.amount else 0,
             "over": spent > b.amount,
         })
-    return render_template("budgets.html", rows=rows, categories=CATEGORIES)
+    return render_template("budgets.html", rows=rows, categories=CATEGORIES,
+                           summary=budget_summary(current_user.id))
 
 
 @main.route("/budgets/add", methods=["POST"])

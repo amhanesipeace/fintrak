@@ -18,6 +18,32 @@
   </form>
 </div>
 
+{% if summary.count %}
+<div class="card">
+  <div class="card-head">
+    <h2>Budget summary</h2>
+    <span class="muted">{{ summary.count }} budget{{ 's' if summary.count != 1 }}</span>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Spent of budgeted</span>
+      <span class="stat-value {{ 'neg' if summary.total_spent > summary.total_limit }}">
+        {{ summary.total_spent|money }}</span>
+      <span class="stat-sub muted">of {{ summary.total_limit|money }} ({{ summary.percent_used }}%)</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Remaining</span>
+      <span class="stat-value {{ 'pos' if summary.total_remaining >= 0 else 'neg' }}">
+        {{ summary.total_remaining|money }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Over budget</span>
+      <span class="stat-value {{ 'neg' if summary.over_count }}">{{ summary.over_count }}</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <div class="card">
   <div class="card-head"><h2>This month</h2></div>
   {% if rows %}

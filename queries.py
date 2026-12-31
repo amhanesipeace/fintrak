@@ -333,6 +333,35 @@ def goals_overview(user_id, limit=5):
     }
 
 
+def budget_summary(user_id):
+    """Portfolio-wide budget health for the current month.
+
+    ``budget_alerts`` lists the individual categories that need attention; this is
+    the one-line aggregate the budgets page lacked: total budgeted, total spent
+    against those budgets this month, what is left, the overall share used, and how
+    many categories are over. Only spending in *budgeted* categories counts toward
+    ``total_spent`` (an unbudgeted category is not measured against a limit).
+
+    Returns ``{total_limit, total_spent, total_remaining, percent_used, count,
+    over_count}``. ``percent_used`` is capped at 100 and is 0.0 with no budgets.
+    """
+    spending = current_month_spending(user_id)
+    budgets = Budget.query.filter_by(user_id=user_id).all()
+    total_limit = sum(b.amount for b in budgets)
+    total_spent = sum(spending.get(b.category, 0.0) for b in budgets)
+    over_count = sum(1 for b in budgets
+                     if b.amount and spending.get(b.category, 0.0) > b.amount)
+    percent = round(min(100 * total_spent / total_limit, 100), 1) if total_limit else 0.0
+    return {
+        "total_limit": round(total_limit, 2),
+        "total_spent": round(total_spent, 2),
+        "total_remaining": round(total_limit - total_spent, 2),
+        "percent_used": percent,
+        "count": len(budgets),
+        "over_count": over_count,
+    }
+
+
 def budget_alerts(user_id):
     """Categories at or near their monthly budget, worst first.
 
