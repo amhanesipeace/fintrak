@@ -27,7 +27,8 @@ import market
 from extensions import db, limiter
 from models import (Transaction, Holding, User, Budget, RecurringTransaction,
                     SavingsGoal)
-from queries import current_month_spending, top_spending_categories
+from queries import (current_month_spending, top_spending_categories,
+                     upcoming_recurring)
 from recurring import process_due_recurring
 from security import auth_required
 
@@ -348,6 +349,23 @@ def list_recurring():
     rules = (RecurringTransaction.query.filter_by(user_id=g.user_id)
              .order_by(RecurringTransaction.next_date).all())
     return jsonify([r.to_dict() for r in rules])
+
+
+@api.route("/recurring/upcoming")
+@auth_required
+def upcoming_recurring_rules():
+    """Active recurring rules due within the next ``days`` days (default 14).
+
+    The read-only forward-looking companion to ``GET /recurring``: instead of every
+    rule, only those about to fire, soonest first, with the net effect of the
+    window. ``days`` is clamped to 1..365.
+    """
+    try:
+        days = int(request.args.get("days", 14))
+    except (TypeError, ValueError):
+        return jsonify({"error": "invalid days"}), 400
+    days = max(1, min(days, 365))
+    return jsonify(upcoming_recurring(g.user_id, days=days))
 
 
 @api.route("/recurring", methods=["POST"])

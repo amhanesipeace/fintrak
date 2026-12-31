@@ -383,6 +383,43 @@ def _paths():
                 },
             },
         },
+        "/recurring/upcoming": {
+            "get": {
+                "tags": ["Recurring"],
+                "summary": "Active rules due within the next N days",
+                "description": "Forward-looking companion to `GET /recurring`: only "
+                               "rules about to fire, soonest first, with the net "
+                               "effect of the window.",
+                "security": _SECURED,
+                "parameters": [
+                    {"in": "query", "name": "days", "type": "integer",
+                     "default": 14, "minimum": 1, "maximum": 365},
+                ],
+                "responses": {
+                    "200": {"description": "OK", "schema": {
+                        "type": "object",
+                        "properties": {
+                            "due": {"type": "array", "items": {
+                                "type": "object", "properties": {
+                                    "type": {"type": "string"},
+                                    "amount": {"type": "number"},
+                                    "category": {"type": "string"},
+                                    "note": {"type": "string"},
+                                    "frequency": {"type": "string"},
+                                    "next_date": {"type": "string", "format": "date"},
+                                    "days_until": {"type": "integer"},
+                                }}},
+                            "total_expense": {"type": "number"},
+                            "total_income": {"type": "number"},
+                            "net": {"type": "number"},
+                            "days": {"type": "integer"},
+                            "horizon": {"type": "string", "format": "date"},
+                        }}},
+                    "400": bad_request,
+                    "401": unauthorized,
+                },
+            }
+        },
         "/recurring/{rid}": {
             "parameters": [{"in": "path", "name": "rid", "type": "integer", "required": True}],
             "put": {
