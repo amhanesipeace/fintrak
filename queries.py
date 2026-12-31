@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from sqlalchemy import func
 
 from extensions import db
-from models import Budget, RecurringTransaction, Transaction
+from models import Budget, RecurringTransaction, SavingsGoal, Transaction
 
 # A category this close to its limit (as a fraction) is flagged as a warning.
 WARNING_THRESHOLD = 0.8
@@ -298,6 +298,38 @@ def upcoming_recurring(user_id, days=14, today=None):
         "net": round(total_income - total_expense, 2),
         "days": days,
         "horizon": horizon.isoformat(),
+    }
+
+
+def goals_overview(user_id, limit=5):
+    """Savings-goal progress for the dashboard: the goals plus aggregate totals.
+
+    The goals *page* lists every goal, but the dashboard has no at-a-glance read of
+    how saving is going. This returns the goals that still need attention first
+    (unreached before reached, then nearest to done), capped at ``limit``, together
+    with portfolio-wide totals so the card can show one overall progress figure.
+
+    Returns ``{goals, total_target, total_saved, total_remaining, overall_percent,
+    count, reached_count}``; ``goals`` are ``SavingsGoal.to_dict()`` entries.
+    ``overall_percent`` is capped at 100 and is 0.0 when there is no target yet.
+    An empty ``goals`` list when the user has set none.
+    """
+    rows = SavingsGoal.query.filter_by(user_id=user_id).all()
+    goals = [g.to_dict() for g in rows]
+    total_target = sum(g["target_amount"] for g in goals)
+    total_saved = sum(g["current_amount"] for g in goals)
+    reached = sum(1 for g in goals if g["reached"])
+    # Unreached first, then nearest to completion (highest progress) first.
+    goals.sort(key=lambda g: (g["reached"], -g["progress_percent"]))
+    overall = round(min(100 * total_saved / total_target, 100), 1) if total_target else 0.0
+    return {
+        "goals": goals[:limit],
+        "total_target": round(total_target, 2),
+        "total_saved": round(total_saved, 2),
+        "total_remaining": round(max(total_target - total_saved, 0.0), 2),
+        "overall_percent": overall,
+        "count": len(goals),
+        "reached_count": reached,
     }
 
 

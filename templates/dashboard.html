@@ -123,6 +123,45 @@
 </div>
 {% endif %}
 
+{% if goals.goals %}
+<div class="card">
+  <div class="card-head">
+    <h2>Savings goals</h2>
+    <a class="btn-sm" href="{{ url_for('main.goals') }}">Manage goals</a>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Saved overall</span>
+      <span class="stat-value">{{ goals.total_saved|money }}</span>
+      <span class="stat-sub muted">of {{ goals.total_target|money }} ({{ goals.overall_percent }}%)</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Goals reached</span>
+      <span class="stat-value">{{ goals.reached_count }} / {{ goals.count }}</span>
+    </div>
+  </div>
+  <table class="table">
+    <thead><tr><th>Goal</th><th class="r">Saved</th>
+      <th>Progress</th><th class="r">Left</th></tr></thead>
+    <tbody>
+      {% for goal in goals.goals %}
+      <tr>
+        <td><span class="tag">{{ goal.name }}</span>
+          {% if goal.reached %}<span class="pill pos">Reached</span>{% endif %}</td>
+        <td class="r">{{ goal.current_amount|money }}</td>
+        <td>
+          <div class="progress {{ 'over' if goal.reached }}">
+            <span style="width: {{ goal.progress_percent }}%"></span>
+          </div>
+        </td>
+        <td class="r {{ 'pos' if goal.reached else 'muted' }}">{{ goal.remaining|money }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
 {% if top_categories %}
 <div class="card">
   <div class="card-head">
